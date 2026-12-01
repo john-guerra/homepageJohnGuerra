@@ -114,14 +114,14 @@ const courseData = {
       action: "Learn skills, hooks & MCP",
     },
     12: {
-      topic: "Agent Architectures & SDK",
+      topic: "Fall Break (no lecture; merged into W13–W14)",
       project: "P3: Sprint 3",
-      action: "Complete HW5 (due before Fall Break), build agents with SDK",
+      action: "Complete HW5 (due before Fall Break)",
     },
     13: {
-      topic: "AI Security & Code Quality",
+      topic: "Agent Authority: AI Security & Code Quality",
       project: "P3: Sprint 4",
-      action: "Security audit, AI code review",
+      action: "Threat-model your agents, red-team an approvals policy",
     },
     14: {
       topic: "Production & Course Synthesis",

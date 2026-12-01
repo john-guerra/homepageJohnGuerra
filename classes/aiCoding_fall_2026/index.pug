@@ -235,14 +235,13 @@ html(lang="en")
                   a(href=slidesBase + "11_Claude_Code_Extensibility/") Claude Code Extensibility
               tr
                 td 12
-                td #[strong.text-claude-code Agent Architectures & SDK], #[strong.text-hw HW5 due], #[em.text-muted (Fall Break Nov 25–29)]
+                td #[em.text-muted No lecture: Fall Break Nov 25–29 (content merged into Weeks 13–14)], #[strong.text-hw HW5 due]
                 td
-                  a(href=slidesBase + "12_Agent_Architectures/") Agent Architectures
               tr
                 td 13
-                td #[strong.text-claude-code AI Security & Code Quality]
+                td #[strong.text-claude-code Agent Authority: AI Security & Code Quality]
                 td
-                  a(href=slidesBase + "13_AI_Security_Code_Quality/") AI Security
+                  a(href=slidesBase + "13_AI_Security_Code_Quality/") Agent Authority
               tr
                 td 14
                 td #[strong.text-claude-code Production & Course Synthesis], #[strong.text-project-p3 P3 Proposal due Tue Dec 8]
@@ -532,9 +531,10 @@ html(lang="en")
             .accordion-item
               h2.accordion-header
                 button.accordion-button.collapsed(type="button" data-bs-toggle="collapse" data-bs-target="#week13cc" aria-expanded="false")
-                  | Week 12: Agent Architectures & SDK
+                  | Week 12: Agent Architectures & SDK (reference; merged into Weeks 13–14)
               .accordion-collapse.collapse#week13cc(data-bs-parent="#readingsAccordion")
                 .accordion-body
+                  p.small.text-muted No Week 12 lecture or quiz (Fall Break). These readings stay as background for Weeks 13–14.
                   h6 Required
                   ul.small
                     li #[a(href="https://www.anthropic.com/engineering/building-effective-agents") Building Effective Agents] - Anthropic's 6 agent patterns
@@ -550,24 +550,33 @@ html(lang="en")
                     li #[a(href="https://www.anthropic.com/engineering/writing-tools-for-agents") Writing Effective Tools for Agents] - Tool design principles
                     li #[a(href="https://www.anthropic.com/engineering/code-execution-with-mcp") Code Execution with MCP] - 98.7% token reduction
 
-            //- Week 13: AI Security & Code Quality
+            //- Week 13: Agent Authority: AI Security & Code Quality
             .accordion-item
               h2.accordion-header
                 button.accordion-button.collapsed(type="button" data-bs-toggle="collapse" data-bs-target="#week14sec" aria-expanded="false")
-                  | Week 13: AI Security & Code Quality
+                  | Week 13: Agent Authority: AI Security & Code Quality
               .accordion-collapse.collapse#week14sec(data-bs-parent="#readingsAccordion")
                 .accordion-body
+                  p.small.text-muted The Week 13 quiz is post-class (due Fri Dec 4): the readings and the lecture are both fair game.
                   h6 Required
                   ul.small
-                    li #[a(href="https://owasp.org/www-project-top-ten/") OWASP Top 10] - Security best practices
-                    li #[a(href="https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions") OpenSSF AI Code Security Guide]
-                    li #[a(href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents") Demystifying Evals for AI Agents] - Eval frameworks
-                    li #[a(href="https://www.anthropic.com/engineering/claude-code-auto-mode") Claude Code Auto Mode] - Agent safety architecture
+                    li #[a(href="https://genai.owasp.org/home/resources/owasp-genai-llm-top-10-2026/") OWASP Top 10 for LLM Applications 2026] - Excessive Agency is now LLM03
+                    li #[a(href="https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai") OWASP Top 10 for Agentic Applications] - Agentic-AI risk list
+                    li #[a(href="https://unit42.paloaltonetworks.com/openclaw-ai-supply-chain-risk/") OpenClaw: AI Supply Chain Risk (Unit 42)] - Malicious skills in an agent marketplace
+                    li #[a(href="https://www.anthropic.com/engineering/claude-code-auto-mode") Claude Code Auto Mode] - How the transcript classifier decides
+                    li #[a(href="https://alignment.anthropic.com/2026/red-teaming-auto-mode/") Red-Teaming Auto Mode] - What the classifier misses, and why
+                    li #[a(href="https://code.claude.com/docs/en/claude-ship") Claude Ship] - Agents that review, fix, approve and merge PRs
+                    li #[a(href="https://code.claude.com/docs/en/approvals") Claude Approvals] - The approvals policy file
+                    li #[a(href="https://veracode.com/press-release/veracode-finds-first-meaningful-gain-in-ai-code-security-since-2025-as-average-pass-rate-hits-62") Veracode 2026 GenAI Code Security] - Pass rate rose from 56% to 62%
                   h6 Recommended
                   ul.small
-                    li #[a(href="https://www.anthropic.com/engineering/eval-awareness-browsecomp") Eval Awareness in BrowseComp] - Model reverse-engineered its benchmark
-                    li #[a(href="https://www.anthropic.com/engineering/AI-resistant-technical-evaluations") Designing AI-Resistant Evaluations] - Assessment design
-                    li #[a(href="https://www.anthropic.com/engineering/infrastructure-noise") Infrastructure Noise in Agentic Evals] - Benchmark skepticism
+                    li #[a(href="https://arxiv.org/abs/2611.32194") Compaction summaries as user messages] - Preprint, not peer reviewed
+                    li #[a(href="https://www.anthropic.com/research/prompt-injection-defenses") Mitigating Prompt Injection] - Anthropic's defenses
+                    li #[a(href="https://code.claude.com/docs/en/pr-steward-security") PR Steward security] - What a PR-fixing agent can and cannot do
+                    li #[a(href="https://censys.com/?p=3946") OpenClaw exposed instances (Censys)] - Internet scan
+                    li #[a(href="https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions") OpenSSF AI Code Security Guide] - Rules for AI coding assistants
+                    li #[a(href="https://socket.dev/glossary/slopsquatting.md") Slopsquatting (Socket)] - Hallucinated package names
+                    li #[a(href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents") Demystifying Evals for AI Agents] - pass@k vs pass^k
 
             //- Week 14: Production & Course Synthesis
             .accordion-item
