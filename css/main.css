@@ -263,3 +263,22 @@ h2 {
 .news-compact .news-all {
   font-size: 0.9rem;
 }
+
+/* ******************** MOBILE: no horizontal page scroll ******************** */
+@media (max-width: 767.98px) {
+  /* body is 97% wide and .content adds 20px side margins on top of
+     width:100%, which overflowed narrow screens. Use a 16px gutter instead. */
+  body {
+    width: 100%;
+  }
+  .content {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+/* Long unbroken URLs (paper DOIs) wrap instead of widening the page */
+a.doi {
+  overflow-wrap: anywhere;
+}

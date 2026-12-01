@@ -63,10 +63,13 @@ function doNetwork(data) {
   function forceBoundary() {
     for (let i = 0, n = graph.nodes.length, node; i < n; ++i) {
       node = graph.nodes[i];
-      if (node.x > width) node.x = width;
-      if (node.x < 0) node.x = 0;
-      if (node.y > height) node.y = height;
-      if (node.y < 0) node.y = 0;
+      // Nodes are centered on (x, y), so pad by half their size
+      const hw = node.halfW || 0,
+        hh = node.halfH || 0;
+      if (node.x > width - hw) node.x = width - hw;
+      if (node.x < hw) node.x = hw;
+      if (node.y > height - hh) node.y = height - hh;
+      if (node.y < hh) node.y = hh;
     }
   }
 
@@ -267,6 +270,10 @@ function doNetwork(data) {
             .attr("alt", d.name)
             .attr("title", d.name);
         }
+        // Remember the rendered size so forceBoundary can keep the whole
+        // node (centered via translate(-50%, -50%)) inside the container
+        d.halfW = this.offsetWidth / 2;
+        d.halfH = this.offsetHeight / 2;
       });
 
     let links = svg.selectAll(".link").data(graph.links);
