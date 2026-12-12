@@ -38,13 +38,19 @@
     return rows;
   }
 
-  /** Header row → objects. Drops empty rows and rows with anything in a "Hide" column. */
+  /** Header row → objects. Drops empty rows. */
   function toRecords(rows) {
     if (!rows.length) return [];
     const headers = rows[0].map((h) => h.trim());
     return rows.slice(1)
       .map((r) => Object.fromEntries(headers.map((h, i) => [h, (r[i] || '').trim()])))
-      .filter((d) => (d['Project Name'] || d['Full Name Student 1']) && !d.Hide);
+      .filter((d) => d['Project Name'] || d['Full Name Student 1']);
+  }
+
+  /** Optional "Hide" column: any mark hides the row, except the values that mean "unchecked". */
+  function isHidden(record) {
+    const key = Object.keys(record).find((k) => normalize(k) === 'hide');
+    return Boolean(key) && !['', 'false', 'no', '0'].includes(normalize(record[key]));
   }
 
   /** Lowercase, strip accents, collapse whitespace — used for keys, search and filters. */
@@ -65,16 +71,23 @@
     return Number.isNaN(t) ? 0 : t;
   }
 
-  /** Keep only the newest submission per Project + Student 1 name (normalized). */
+  /** Keep only the newest submission per Project + Student 1 name (project name if that is blank). */
   function latestPerKey(records) {
     const byKey = new Map();
     records
       .map((d, i) => ({ d, i, t: parseTimestamp(d.Timestamp) }))
       .sort((a, b) => a.t - b.t || a.i - b.i)
       .forEach(({ d }) => {
-        byKey.set(`${normalize(d.Project)}|${normalize(d['Full Name Student 1'])}`, d);
+        const student = normalize(d['Full Name Student 1']);
+        const who = student ? `student:${student}` : `project:${normalize(d['Project Name'])}`;
+        byKey.set(`${normalize(d.Project)}|${who}`, d);
       });
     return [...byKey.values()];
+  }
+
+  /** Dedupe before hiding, so hiding the latest entry doesn't bring back an older one. */
+  function visibleProjects(records) {
+    return latestPerKey(records).filter((d) => !isHidden(d));
   }
 
   function projectNumber(label) {
@@ -141,10 +154,16 @@
     return sections.some((s) => normalize(s) === target) ? target : '';
   }
 
-  /** Student-submitted URLs: only absolute http(s) may become an href. */
+  /** Students often type "myapp.vercel.app"; add https:// when the value looks like a bare domain. */
+  function withScheme(url) {
+    const s = String(url || '').trim();
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+(?:[/:?#]|$)/i.test(s) ? `https://${s}` : s;
+  }
+
+  /** Student-submitted URLs: only http(s) may become an href. */
   function safeHref(url) {
     try {
-      const u = new URL(String(url || '').trim());
+      const u = new URL(withScheme(url));
       return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : '';
     } catch (e) {
       return '';
@@ -153,7 +172,7 @@
 
   /** Stricter check for image src: plain http(s) with no quotes, parens or whitespace. */
   function safeThumbUrl(url) {
-    const s = String(url || '').trim();
+    const s = withScheme(url);
     return /^https?:\/\/[^\s'"()<>]+$/.test(s) ? s : '';
   }
 
@@ -167,7 +186,8 @@
   }
 
   const api = {
-    parseCSV, toRecords, normalize, parseTimestamp, latestPerKey, projectNumber,
+    parseCSV, toRecords, normalize, parseTimestamp, isHidden, latestPerKey,
+    visibleProjects, projectNumber,
     groupByProject, studentsOf, matchesQuery, sectionsOf, allSections, matchesSection, resolveSection,
     safeHref, safeThumbUrl, shuffle,
   };

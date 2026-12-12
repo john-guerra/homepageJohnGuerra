@@ -1,10 +1,11 @@
-// Unit tests for the showcase data module. Run: node --test website/test/
+// Unit tests for the showcase data module. Run: node --test website/test/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   parseCSV, toRecords, normalize, latestPerKey, projectNumber, groupByProject,
   studentsOf, matchesQuery, sectionsOf, allSections, matchesSection,
   safeHref, safeThumbUrl, shuffle, resolveSection,
+  isHidden, visibleProjects,
 } = require('../showcase-data.js');
 
 test('parseCSV multi-line quoted field', () => {
@@ -16,14 +17,42 @@ test('parseCSV handles CRLF and no trailing newline', () => {
   assert.deepEqual(parseCSV('a,b\r\n1,2'), [['a', 'b'], ['1', '2']]);
 });
 
-test('toRecords drops blank and hidden rows', () => {
+test('toRecords drops blank rows', () => {
   const r = toRecords([
-    ['Project', 'Project Name', 'Full Name Student 1', 'Hide'],
-    ['P1', 'App', 'Ana', ''],
-    ['', '', '', ''],
-    ['P1', 'Bad', 'Bo', 'x'],
+    ['Project', 'Project Name', 'Full Name Student 1'],
+    ['P1', 'App', 'Ana'],
+    ['', '', ''],
   ]);
   assert.deepEqual(r.map((d) => d['Project Name']), ['App']);
+});
+
+test('isHidden treats unchecked checkboxes as visible', () => {
+  ['', 'FALSE', 'no', '0'].forEach((v) => assert.equal(isHidden({ Hide: v }), false, v));
+  ['TRUE', 'x', 'yes'].forEach((v) => assert.equal(isHidden({ Hide: v }), true, v));
+  assert.equal(isHidden({ hide: 'TRUE' }), true);
+  assert.equal(isHidden({ Project: 'P1' }), false);
+});
+
+test('visibleProjects: hiding the latest entry does not bring back the older one', () => {
+  const base = { Project: 'P1', 'Full Name Student 1': 'Ana' };
+  const recs = [
+    { ...base, Timestamp: '9/1/2026 10:00:00', 'Project Name': 'old', Hide: 'FALSE' },
+    { ...base, Timestamp: '9/2/2026 10:00:00', 'Project Name': 'new', Hide: 'TRUE' },
+    { ...base, Project: 'P2', Timestamp: '9/2/2026 10:00:00', 'Project Name': 'other', Hide: 'FALSE' },
+  ];
+  assert.deepEqual(visibleProjects(recs).map((d) => d['Project Name']), ['other']);
+});
+
+test('latestPerKey keeps different projects when Student 1 is blank', () => {
+  const recs = ['A', 'B'].map((n) => ({ Project: 'P1', 'Project Name': n, 'Full Name Student 1': '' }));
+  assert.equal(latestPerKey(recs).length, 2);
+});
+
+test('safeHref / safeThumbUrl accept domains typed without https://', () => {
+  assert.equal(safeHref('myapp.vercel.app'), 'https://myapp.vercel.app/');
+  assert.equal(safeHref('github.com/ana/app'), 'https://github.com/ana/app');
+  assert.equal(safeThumbUrl('i.imgur.com/a.png'), 'https://i.imgur.com/a.png');
+  ['N/A', 'none', 'ana@example.com', 'javascript:alert(1)', 'data:text/html,x.y'].forEach((v) => assert.equal(safeHref(v), '', v));
 });
 
 test('normalize strips accents, case, spaces', () => {

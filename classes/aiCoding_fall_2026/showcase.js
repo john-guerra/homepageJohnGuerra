@@ -18,6 +18,7 @@
   const $viewButtons = document.querySelectorAll('.btn-view');
 
   const state = {
+    ready: false, // true once there are projects to show; until then a status message stays up
     groups: [], // [{project, number, items}]
     sections: [], // distinct class sections found in the data
     query: '',
@@ -147,6 +148,7 @@
   // Show "more" only on descriptions actually cut off by the 3-line clamp.
   function pruneMoreButtons() {
     $sections.querySelectorAll('.showcase-desc.clamp-3').forEach((p) => {
+      if (!p.clientHeight) return; // inside a collapsed group: measured when it opens
       if (p.scrollHeight <= p.clientHeight + 1) {
         const btn = p.nextElementSibling;
         if (btn && btn.classList.contains('showcase-more')) btn.remove();
@@ -155,6 +157,15 @@
   }
 
   // ---- render ----
+  // Updated in place so keyboard focus stays on the clicked chip.
+  function updateChips() {
+    $chips.querySelectorAll('.showcase-chip').forEach((b) => {
+      const on = b.dataset.section === state.section;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+
   function renderChips() {
     $chips.textContent = '';
     state.section = D.resolveSection(state.section, state.sections);
@@ -162,12 +173,13 @@
     [['All', ''], ...state.sections.map((s) => [s, D.normalize(s)])].forEach(([label, value]) => {
       $chips.appendChild(el('button', {
         type: 'button',
-        class: `btn btn-sm showcase-chip${state.section === value ? ' active' : ''}`,
-        'aria-pressed': String(state.section === value),
+        class: 'btn btn-sm showcase-chip',
+        'data-section': value,
         text: label,
-        onclick: () => { state.section = value; writeURL(); renderChips(); render(); },
+        onclick: () => { state.section = value; writeURL(); updateChips(); render(); },
       }));
     });
+    updateChips();
   }
 
   function render() {
@@ -176,6 +188,8 @@
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     });
+
+    if (!state.ready) return; // keep the loading, empty or error message
 
     const total = state.groups.reduce((n, g) => n + g.items.length, 0);
     let shown = 0;
@@ -188,15 +202,21 @@
 
       const id = `group-${D.normalize(g.project).replace(/[^a-z0-9]+/g, '-')}`;
       const open = !state.collapsed.has(g.project);
+      const chevron = el('span', { class: 'showcase-chevron', 'aria-hidden': 'true', text: open ? '▾' : '▸' });
       const header = el('button', {
         type: 'button', class: 'showcase-group-header', 'aria-expanded': String(open), 'aria-controls': id,
         onclick: () => {
-          if (state.collapsed.has(g.project)) state.collapsed.delete(g.project);
+          // Toggled in place: re-rendering would lose keyboard focus and expanded descriptions.
+          const nowOpen = body.hidden;
+          if (nowOpen) state.collapsed.delete(g.project);
           else state.collapsed.add(g.project);
-          render();
+          body.hidden = !nowOpen;
+          header.setAttribute('aria-expanded', String(nowOpen));
+          chevron.textContent = nowOpen ? '▾' : '▸';
+          if (nowOpen) pruneMoreButtons();
         },
       }, [
-        el('span', { class: 'showcase-chevron', 'aria-hidden': 'true', text: open ? '▾' : '▸' }),
+        chevron,
         el('span', { class: 'showcase-group-title', text: g.project }),
         el('span', { class: 'badge rounded-pill showcase-group-count', text: String(items.length) }),
       ]);
@@ -220,10 +240,11 @@
 
   // ---- data ----
   function loadCSVText(text) {
-    const records = D.latestPerKey(D.toRecords(D.parseCSV(text)));
+    const records = D.visibleProjects(D.toRecords(D.parseCSV(text)));
     state.groups = D.groupByProject(records).map((g) => ({ ...g, items: D.shuffle(g.items) }));
     state.sections = D.allSections(records);
-    if (!records.length) {
+    state.ready = records.length > 0;
+    if (!state.ready) {
       $chips.textContent = '';
       $count.textContent = '';
       message('Projects will appear here once students submit them.');
