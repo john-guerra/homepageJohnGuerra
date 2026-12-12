@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {
   parseCSV, toRecords, normalize, latestPerKey, projectNumber, groupByProject,
   studentsOf, matchesQuery, sectionsOf, allSections, matchesSection,
-  safeHref, safeThumbUrl, shuffle,
+  safeHref, safeThumbUrl, shuffle, resolveSection,
 } = require('../showcase-data.js');
 
 test('parseCSV multi-line quoted field', () => {
@@ -81,6 +81,13 @@ test('allSections and matchesSection', () => {
   assert.ok(matchesSection(recs[1], 'san jose'));
   assert.ok(!matchesSection(recs[2], 'San Jose'));
   assert.ok(matchesSection(recs[2], ''));
+});
+
+test('resolveSection drops a URL section that is not in the data', () => {
+  assert.equal(resolveSection('san jose', ['Oakland / Hybrid', 'San Jose']), 'san jose');
+  assert.equal(resolveSection('boston', ['San Jose']), '');
+  assert.equal(resolveSection('san jose', []), '');
+  assert.equal(resolveSection('', ['San Jose']), '');
 });
 
 test('safeHref / safeThumbUrl reject unsafe values', () => {

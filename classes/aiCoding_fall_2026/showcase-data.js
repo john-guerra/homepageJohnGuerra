@@ -135,6 +135,12 @@
     return sectionsOf(record).some((s) => normalize(s) === target);
   }
 
+  /** The active section filter, or '' if it isn't one of the sections in the data (e.g. stale ?section=). */
+  function resolveSection(section, sections) {
+    const target = normalize(section);
+    return sections.some((s) => normalize(s) === target) ? target : '';
+  }
+
   /** Student-submitted URLs: only absolute http(s) may become an href. */
   function safeHref(url) {
     try {
@@ -162,7 +168,7 @@
 
   const api = {
     parseCSV, toRecords, normalize, parseTimestamp, latestPerKey, projectNumber,
-    groupByProject, studentsOf, matchesQuery, sectionsOf, allSections, matchesSection,
+    groupByProject, studentsOf, matchesQuery, sectionsOf, allSections, matchesSection, resolveSection,
     safeHref, safeThumbUrl, shuffle,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
