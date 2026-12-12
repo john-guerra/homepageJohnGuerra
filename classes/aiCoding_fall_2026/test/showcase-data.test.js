@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {
   parseCSV, toRecords, normalize, latestPerKey, projectNumber, groupByProject,
   studentsOf, matchesQuery, sectionsOf, allSections, matchesSection,
-  safeHref, safeThumbUrl, shuffle, resolveSection,
+  safeHref, shuffle, resolveSection, missingColumns,
   isHidden, visibleProjects,
 } = require('../showcase-data.js');
 
@@ -48,10 +48,9 @@ test('latestPerKey keeps different projects when Student 1 is blank', () => {
   assert.equal(latestPerKey(recs).length, 2);
 });
 
-test('safeHref / safeThumbUrl accept domains typed without https://', () => {
+test('safeHref accepts domains typed without https://', () => {
   assert.equal(safeHref('myapp.vercel.app'), 'https://myapp.vercel.app/');
   assert.equal(safeHref('github.com/ana/app'), 'https://github.com/ana/app');
-  assert.equal(safeThumbUrl('i.imgur.com/a.png'), 'https://i.imgur.com/a.png');
   ['N/A', 'none', 'ana@example.com', 'javascript:alert(1)', 'data:text/html,x.y'].forEach((v) => assert.equal(safeHref(v), '', v));
 });
 
@@ -119,12 +118,10 @@ test('resolveSection drops a URL section that is not in the data', () => {
   assert.equal(resolveSection('', ['San Jose']), '');
 });
 
-test('safeHref / safeThumbUrl reject unsafe values', () => {
+test('safeHref rejects unsafe values', () => {
   assert.equal(safeHref('javascript:alert(1)'), '');
   assert.equal(safeHref('https://x.dev/a'), 'https://x.dev/a');
   assert.equal(safeHref(''), '');
-  assert.equal(safeThumbUrl('https://x.dev/a.png'), 'https://x.dev/a.png');
-  assert.equal(safeThumbUrl('https://x.dev/a.png) ; background:red'), '');
 });
 
 test('shuffle returns a permutation without mutating', () => {
@@ -132,4 +129,39 @@ test('shuffle returns a permutation without mutating', () => {
   const s = shuffle(a, () => 0);
   assert.deepEqual([...s].sort(), [1, 2, 3, 4]);
   assert.deepEqual(a, [1, 2, 3, 4]);
+});
+
+test('latestPerKey matches a team whatever order the students are listed in', () => {
+  const recs = [
+    { Timestamp: '9/1/2026 10:00:00', Project: 'P3', 'Project Name': 'old', 'Full Name Student 1': 'Ana', 'Full Name Student 2': 'Bo' },
+    { Timestamp: '9/2/2026 10:00:00', Project: 'P3', 'Project Name': 'new', 'Full Name Student 1': 'bo', 'Full Name Student 2': 'ANA' },
+    { Timestamp: '9/2/2026 10:00:00', Project: 'P3', 'Project Name': 'other team', 'Full Name Student 1': 'Ana', 'Full Name Student 2': 'Cy' },
+  ];
+  assert.deepEqual(latestPerKey(recs.slice(0, 2)).map((d) => d['Project Name']), ['new']);
+  assert.deepEqual(latestPerKey(recs).map((d) => d['Project Name']).sort(), ['new', 'other team']);
+});
+
+test('visibleProjects: a hidden project stays hidden after a resubmission', () => {
+  const base = { Project: 'P1', 'Full Name Student 1': 'Ana', 'Project Name': 'App' };
+  assert.deepEqual(visibleProjects([
+    { ...base, Timestamp: '9/1/2026 10:00:00', Hide: 'TRUE' },
+    { ...base, Timestamp: '9/2/2026 10:00:00', Hide: '' },
+  ]), []);
+});
+
+test('toRecords tolerates reworded headers', () => {
+  const rows = [
+    ['Project (P1, P2 or P3)', 'project name *', 'Full Name Student 1 (same spelling every time)', 'Project URL', 'Section'],
+    ['P1', 'App', 'Ana', 'https://x.dev', 'San Jose'],
+  ];
+  const [d] = toRecords(rows);
+  assert.deepEqual(
+    [d.Project, d['Project Name'], d['Full Name Student 1'], d['Project URL'], d.Section],
+    ['P1', 'App', 'Ana', 'https://x.dev', 'San Jose'],
+  );
+  assert.deepEqual(missingColumns(rows), []);
+});
+
+test('missingColumns reports required columns it cannot find', () => {
+  assert.deepEqual(missingColumns([['Project', 'App title', 'Full Name Student 1']]), ['Project Name']);
 });

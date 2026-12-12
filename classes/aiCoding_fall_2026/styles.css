@@ -229,6 +229,17 @@
   border-color: #0f3460;
   color: #fff;
 }
+.showcase-chip:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+  border-color: #0f3460;
+  background: #fff;
+  color: #0f3460;
+}
+.showcase-chip.active:focus-visible {
+  background: #0f3460;
+  color: #fff;
+}
 .showcase-toolbar-end {
   display: flex;
   align-items: center;

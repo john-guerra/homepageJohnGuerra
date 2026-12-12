@@ -99,7 +99,7 @@
     const placeholder = () => el('div', { class: 'showcase-thumb showcase-thumb-placeholder', 'aria-hidden': 'true' }, [
       el('span', { text: name }),
     ]);
-    const src = D.safeThumbUrl(d['Project Thumbnail URL']);
+    const src = D.safeHref(d['Project Thumbnail URL']);
     if (!src) return placeholder();
     const img = el('img', { class: 'showcase-thumb', src, alt: `Screenshot of ${name}`, loading: 'lazy' });
     img.addEventListener('error', () => img.replaceWith(placeholder()), { once: true });
@@ -146,13 +146,10 @@
   }
 
   // Show "more" only on descriptions actually cut off by the 3-line clamp.
-  function pruneMoreButtons() {
+  function updateMoreButtons() {
     $sections.querySelectorAll('.showcase-desc.clamp-3').forEach((p) => {
       if (!p.clientHeight) return; // inside a collapsed group: measured when it opens
-      if (p.scrollHeight <= p.clientHeight + 1) {
-        const btn = p.nextElementSibling;
-        if (btn && btn.classList.contains('showcase-more')) btn.remove();
-      }
+      p.nextElementSibling.hidden = p.scrollHeight <= p.clientHeight + 1;
     });
   }
 
@@ -213,7 +210,7 @@
           body.hidden = !nowOpen;
           header.setAttribute('aria-expanded', String(nowOpen));
           chevron.textContent = nowOpen ? '▾' : '▸';
-          if (nowOpen) pruneMoreButtons();
+          if (nowOpen) updateMoreButtons();
         },
       }, [
         chevron,
@@ -235,19 +232,24 @@
     }
     $count.textContent = shown === total ? `${total} project${total === 1 ? '' : 's'}` : `${shown} of ${total} projects`;
     $status.textContent = $count.textContent;
-    pruneMoreButtons();
+    updateMoreButtons();
   }
 
   // ---- data ----
   function loadCSVText(text) {
-    const records = D.visibleProjects(D.toRecords(D.parseCSV(text)));
+    const rows = D.parseCSV(text);
+    const missing = D.missingColumns(rows);
+    if (missing.length) console.error(`Showcase: the sheet is missing these columns: ${missing.join(', ')}`);
+    const records = D.visibleProjects(D.toRecords(rows));
     state.groups = D.groupByProject(records).map((g) => ({ ...g, items: D.shuffle(g.items) }));
     state.sections = D.allSections(records);
     state.ready = records.length > 0;
     if (!state.ready) {
       $chips.textContent = '';
       $count.textContent = '';
-      message('Projects will appear here once students submit them.');
+      message(missing.length
+        ? 'Couldn’t load projects. Please try again later.'
+        : 'Projects will appear here once students submit them.');
       return;
     }
     renderChips();
@@ -268,6 +270,12 @@
     writeURL();
     render();
   }));
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(updateMoreButtons, 150);
+  });
 
   // Exposed for manual checks with fixture data (same pipeline as the live fetch).
   window.ShowcaseApp = { loadCSVText };

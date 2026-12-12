@@ -1,7 +1,7 @@
 /*
  * CS 6983 Vibe Coding — project showcase data helpers.
  * Pure functions (no DOM): parse the published Google Form CSV, keep each
- * student's latest submission per project, group, search and filter.
+ * team's latest submission per project, group, search and filter.
  * Loaded as window.ShowcaseData in the browser; module.exports in Node tests.
  */
 (function () {
@@ -9,6 +9,13 @@
 
   const NAME_COLS = [1, 2, 3].map((n) => `Full Name Student ${n}`);
   const HOMEPAGE_COLS = [1, 2, 3].map((n) => `Personal homepage URL ${n}`);
+
+  // Longest first, so "Project Name (…)" is matched before the bare "Project".
+  const FIELDS = [
+    'Timestamp', 'Project', 'Project Name', ...NAME_COLS, 'Github repo URL', 'Project URL',
+    'Project Thumbnail URL', 'Public video URL', ...HOMEPAGE_COLS, 'Google Slides URL', 'Project Description',
+  ].sort((a, b) => b.length - a.length);
+  const REQUIRED = ['Project', 'Project Name', 'Full Name Student 1'];
 
   /** RFC-4180-ish parser: quoted fields may contain commas, quotes ("") and newlines. */
   function parseCSV(text) {
@@ -38,10 +45,42 @@
     return rows;
   }
 
+  /**
+   * Map sheet headers to the field names used here, so adding a hint to a form
+   * question ("Project Name (as in your README)") doesn't drop that column.
+   * Exact matches win; unknown headers are kept as they are.
+   */
+  function canonicalHeaders(headerRow) {
+    const result = headerRow.map((h) => h.trim());
+    const claimed = new Set();
+    const pending = [];
+    FIELDS.forEach((field) => {
+      const i = result.findIndex((h) => normalize(h) === normalize(field));
+      if (i < 0) { pending.push(field); return; }
+      claimed.add(i);
+      result[i] = field;
+    });
+    pending.forEach((field) => {
+      const target = normalize(field);
+      const i = result.findIndex((h, j) => !claimed.has(j)
+        && (field === 'Project' ? normalize(h).startsWith(target) : normalize(h).includes(target)));
+      if (i < 0) return;
+      claimed.add(i);
+      result[i] = field;
+    });
+    return result;
+  }
+
+  /** Required columns that can't be found in the sheet's header row. */
+  function missingColumns(rows) {
+    const headers = rows.length ? canonicalHeaders(rows[0]) : [];
+    return REQUIRED.filter((f) => !headers.includes(f));
+  }
+
   /** Header row → objects. Drops empty rows. */
   function toRecords(rows) {
     if (!rows.length) return [];
-    const headers = rows[0].map((h) => h.trim());
+    const headers = canonicalHeaders(rows[0]);
     return rows.slice(1)
       .map((r) => Object.fromEntries(headers.map((h, i) => [h, (r[i] || '').trim()])))
       .filter((d) => d['Project Name'] || d['Full Name Student 1']);
@@ -71,23 +110,27 @@
     return Number.isNaN(t) ? 0 : t;
   }
 
-  /** Keep only the newest submission per Project + Student 1 name (project name if that is blank). */
+  /** Same project + same team, in any order and spelling case. Falls back to the project name if no names. */
+  function teamKey(record) {
+    const names = NAME_COLS.map((c) => normalize(record[c])).filter(Boolean).sort();
+    const who = names.length ? `team:${names.join('|')}` : `project:${normalize(record['Project Name'])}`;
+    return `${normalize(record.Project)}|${who}`;
+  }
+
+  /** Keep only the newest submission per project and team. */
   function latestPerKey(records) {
     const byKey = new Map();
     records
       .map((d, i) => ({ d, i, t: parseTimestamp(d.Timestamp) }))
       .sort((a, b) => a.t - b.t || a.i - b.i)
-      .forEach(({ d }) => {
-        const student = normalize(d['Full Name Student 1']);
-        const who = student ? `student:${student}` : `project:${normalize(d['Project Name'])}`;
-        byKey.set(`${normalize(d.Project)}|${who}`, d);
-      });
+      .forEach(({ d }) => byKey.set(teamKey(d), d));
     return [...byKey.values()];
   }
 
-  /** Dedupe before hiding, so hiding the latest entry doesn't bring back an older one. */
+  /** Hiding any of a team's entries hides that project until the mark is cleared, even if they resubmit. */
   function visibleProjects(records) {
-    return latestPerKey(records).filter((d) => !isHidden(d));
+    const hidden = new Set(records.filter(isHidden).map(teamKey));
+    return latestPerKey(records).filter((d) => !hidden.has(teamKey(d)));
   }
 
   function projectNumber(label) {
@@ -170,12 +213,6 @@
     }
   }
 
-  /** Stricter check for image src: plain http(s) with no quotes, parens or whitespace. */
-  function safeThumbUrl(url) {
-    const s = withScheme(url);
-    return /^https?:\/\/[^\s'"()<>]+$/.test(s) ? s : '';
-  }
-
   function shuffle(arr, rng = Math.random) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -189,7 +226,7 @@
     parseCSV, toRecords, normalize, parseTimestamp, isHidden, latestPerKey,
     visibleProjects, projectNumber,
     groupByProject, studentsOf, matchesQuery, sectionsOf, allSections, matchesSection, resolveSection,
-    safeHref, safeThumbUrl, shuffle,
+    safeHref, missingColumns, shuffle,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.ShowcaseData = api;
